@@ -133,7 +133,7 @@ body.admin .ptag{left:36px}   /* leave room for the admin select box */
   header .brand .ttl{font-size:22px;line-height:1.15;font-weight:700;color:var(--h1);grid-row:1}
   header .brand .logo{width:46px;height:46px;grid-row:1}
   header .brand h1 small{grid-column:1/-1;font-size:12px;line-height:1.35}
-  .hbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}   /* 5 buttons in 2 rows */
+  .hbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}   /* 4 buttons in 1 row */
   .hbtns button{font-size:12.5px;padding:6px 4px}
 }
 .brand{display:flex;align-items:center;gap:14px;min-width:0}
@@ -256,6 +256,25 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 .ch select{padding:5px 8px;font-size:13px}
 .signd a{color:#fff;font-weight:700}
 @media (max-width:700px){#cal{position:fixed;left:50%;right:auto;top:18%;transform:translateX(-50%)}}
+#setdlg{width:min(560px,94vw);max-height:90vh;overflow:auto;padding:16px}
+.sethd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sethd h3{margin:0;font-size:22px}.sethd .r{display:flex;gap:8px;align-items:center}
+.setbox{border:3px solid var(--cb);border-radius:16px;padding:14px 16px;margin-bottom:14px;background:var(--card)}
+.setbox h4{margin:0 0 8px;font-size:17px}
+.setbox.abbox{width:auto;background:var(--ac);color:#fff;border-color:var(--ac);margin-bottom:0}
+.vms{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+@media (max-width:520px){.vms{grid-template-columns:1fr}}
+.vm{position:relative;border:3px solid var(--cb);border-radius:16px;padding:12px 14px;cursor:pointer;background:var(--card)}
+.vm.on{border-color:var(--ac);background:var(--ac2)}
+.vm b{display:block;text-align:center;font-size:19px;margin-bottom:6px}
+.vm ul{margin:0;padding-left:16px;font-size:12.5px;line-height:1.4}
+.vm .using{position:absolute;top:-11px;right:12px;background:var(--ac);color:#fff;border-radius:8px;padding:2px 12px;font-size:12px;font-weight:700}
+.coledit{position:absolute;top:10px;right:10px}
+#coldlg{max-height:90vh;overflow:auto}
+.colrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--bd);border-radius:8px}
+.colrow.hl{background:var(--ac2)}
+.colrow input[type=color]{width:46px;height:32px;padding:2px;flex:none}
+.pietip button{margin-left:6px}
 </style></head><body>
 
 <header>
@@ -264,9 +283,7 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
     <button id="prbtn" class="sm pri">Progress</button>
     <button id="notes" class="sm holo">Notes</button>
     <button id="evbtn" class="sm holo">Events</button>
-    <button id="theme" class="sm pri" title="Switch theme">🌙 Dark</button>
-    <button id="about" class="sm pri">About</button>
-    <button id="sibtn" class="sm pri">Sign in</button>
+    <button id="setbtn" class="sm pri" title="Settings" aria-label="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
 </header>
 <main>
@@ -350,19 +367,45 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 <div id="qbar" hidden><span>♥ <b id="qn">0</b> in queue</span><button id="qadd">add to a list</button><button id="qremove" hidden>remove from this list</button><button id="qclear">clear</button></div>
 <div id="toast" hidden></div>
 
-<dialog id="sidlg">
-  <h3 style="margin:0 0 8px">sign in/sign up</h3>
-  <div id="lsauth">
-    <label>username</label><input id="lsuser" maxlength="40" autocomplete="username" placeholder="3-20 characters: a-z, 0-9, _">
-    <label>password</label><input id="lspass" type="password" autocomplete="current-password" placeholder="at least 6 characters">
-    <div id="lserr" class="cnt" style="color:var(--danger);min-height:18px"></div>
-    <div style="display:flex;gap:8px;margin-top:6px"><button class="pri" id="lslogin">log in</button><button id="lssignup">create account</button></div>
-    <p class="cnt">no email needed. keep your password safe: it cannot be recovered if you forget it.</p>
+<dialog id="setdlg">
+  <div class="sethd"><h3>Settings</h3><div class="r"><button id="theme" class="sm pri" title="Switch theme">🌙 Dark</button><button class="sm" id="setx" title="Close">✕</button></div></div>
+  <div class="setbox">
+    <h4>sign in/sign up</h4>
+    <div id="lsauth">
+      <label>username</label><input id="lsuser" maxlength="40" autocomplete="username" placeholder="3-20 characters: a-z, 0-9, _">
+      <label>password</label><input id="lspass" type="password" autocomplete="current-password" placeholder="at least 6 characters">
+      <div id="lserr" class="cnt" style="color:var(--danger);min-height:18px"></div>
+      <div style="display:flex;gap:8px;margin-top:6px;justify-content:flex-end"><button class="pri" id="lslogin">log in</button><button id="lssignup">create account</button></div>
+      <p class="cnt">no email needed. keep your password safe: it cannot be recovered if you forget it.</p>
+    </div>
+    <div id="lsmain" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>hi, <b id="lshi"></b></span><button class="sm" id="lslogout">log out</button></div>
+    </div>
   </div>
-  <div id="lsmain" hidden>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>hi, <b id="lshi"></b></span><button class="sm" id="lslogout">log out</button></div>
+  <div class="setbox">
+    <h4>viewing mode</h4>
+    <div class="vms">
+      <div class="vm" data-vm="23" role="button" tabindex="0"><span class="using" hidden>using</span><b>23 members</b>
+        <ul><li>id23 polas won't appear in normal screen.</li><li>id23 will only be shown if you search his id/name or in a unit polas or using id23 filter.</li><li>id23 slot will be shown as id23.</li></ul></div>
+      <div class="vm" data-vm="24" role="button" tabindex="0"><span class="using" hidden>using</span><b>24 members</b>
+        <ul><li>id23 polas will appear in normal screen.</li><li>all filters are available.</li><li>id23 slot will be shown as id23 gyeongryul.</li></ul></div>
+    </div>
   </div>
-  <div style="display:flex;justify-content:flex-end;margin-top:14px"><button id="siclose">Close</button></div>
+  <div class="setbox signd abbox">
+    <h4 id="abtitle">About</h4>
+    <div id="ablines"></div>
+    <div id="abedit" hidden>
+      <label>Title</label><input id="abedtitle" maxlength="80">
+      <label>Text (one paragraph per line, link: [text](https://...))</label><textarea id="abedlines" rows="7"></textarea>
+      <label>Buttons (one per line: label | https://link)</label><textarea id="abedlinks" rows="4"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="abcancel">Cancel</button><button class="go" id="absave">Save</button></div>
+    </div>
+    <div class="lnks" id="ablnks" style="margin-top:14px"><span id="ablinks" style="display:contents"></span><button class="lnk" id="sign">admin sign in</button></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="adm" id="abedbtn">✎ Edit about</button>
+      <button class="go" id="abclose" style="margin:0 0 0 auto">Close</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="lsdlg">
@@ -405,20 +448,11 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
   </div>
 </dialog>
 
-<dialog id="aboutdlg" class="signd">
-  <h3 id="abtitle" style="margin:0 0 14px">About</h3>
-  <div id="ablines"></div>
-  <div id="abedit" hidden>
-    <label>Title</label><input id="abedtitle" maxlength="80">
-    <label>Text (one paragraph per line, link: [text](https://...))</label><textarea id="abedlines" rows="7"></textarea>
-    <label>Buttons (one per line: label | https://link)</label><textarea id="abedlinks" rows="4"></textarea>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="abcancel">Cancel</button><button class="go" id="absave">Save</button></div>
-  </div>
-  <div class="lnks" id="ablnks" style="margin-top:auto"><span id="ablinks" style="display:contents"></span><button class="lnk" id="sign">admin sign in</button></div>
-  <div style="display:flex;gap:8px;align-items:center">
-    <button class="adm" id="abedbtn">✎ Edit about</button>
-    <button class="go ab-close" id="abclose" style="margin:0 0 0 auto">Close</button>
-  </div>
+<dialog id="coldlg">
+  <div class="sethd"><h3 style="font-size:20px">member colours</h3><button class="sm" id="colx">✕</button></div>
+  <p class="cnt">pick a colour for every member. It is saved on this device only.</p>
+  <div id="collist"></div>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px"><button id="colreset">Reset all</button><button class="pri" id="coldone">Done</button></div>
 </dialog>
 
 <dialog id="uidlg">
@@ -497,7 +531,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const thumbOf=i=>i.ph?phUrl(i.ph):`${admin?RAW:''}th/${i.id}.jpg${vq(i)}`;
 const fullOf=i=>i.ph?phUrl(i.ph):`${admin?RAW:''}img/${i.id}.jpg${vq(i)}`;
 const delPaths=ids=>ids.flatMap(id=>{const it=items.find(x=>x.id===id);return it&&it.ph?[]:[`img/${id}.jpg`,`th/${id}.jpg`]});   /* preview pola have no picture files to delete */
-const memN=n=>n&&NAMES[n-1]?NAMES[n-1]:'';
+const NAME23='gyeongryul';
+let viewMode=23;try{if(localStorage.getItem('pob-view')==='24')viewMode=24}catch(e){}   /* 23 = id23 solo pola hidden, 24 = everything shown */
+const memN=n=>n===23?(viewMode===24?NAME23:''):(n&&NAMES[n-1]?NAMES[n-1]:'');
 /* preview pola: no picture is uploaded for them, they use the shared colour file preview/idN_preview.png (png, jpg, jpeg or webp) */
 const PH_EXT=['png','jpg','jpeg','webp'];
 const phUrl=(ph,k=0)=>(admin?RAW:'')+`preview/${ph}_preview.${PH_EXT[k]}`;
@@ -609,8 +645,9 @@ function render(){
   MSF['ms-shop'](shops.map(v=>({v,t:v})));
   $('shops').innerHTML=shops.map(v=>`<option value="${esc(v)}">`).join('');
   const toks=q.split(/\s+/).filter(Boolean).flatMap(t=>(TOKMAP[t]||t).split(' '));
-  const list=items.filter(i=>inRange(i.date)&&(!selShop.size||selShop.has(i.shop))&&(!selMem.size||mm(i).some(n=>selMem.has(String(n))))&&(!selEra.size||selEra.has(i.era))&&(!selRound.size||selRound.has(i.round))&&(!selType.size||((i.types||[]).length?i.types.some(t=>selType.has(t)):selType.has('__none')))&&(!selImage.size||selImage.has(i.image||'real image'))&&(!selList.size||[...selList].some(id=>listSets[id]&&listSets[id].has(i.id)))&&(!shared||shared.ids.has(i.id))&&(!unsortedOnly||isUnsorted(i))
-    &&(!toks.length||(h=>toks.every(t=>okTok(i,t,h)))(norm([i.shop,memTxt(i),mm(i).map(n=>'id'+n).join(' '),i.era,i.round,(i.types||[]).join(' '),i.desc,i.image||'real image',i.date].filter(Boolean).join(' ')))));
+  const rev23=selMem.has('23')||toks.some(t=>t==='id23'||t===NAME23);   /* id23 filter or search brings the id23 solo pola back */
+  const list=items.filter(i=>inRange(i.date)&&(viewMode===24||rev23||!(mm(i).length===1&&mm(i)[0]===23))&&(!selShop.size||selShop.has(i.shop))&&(!selMem.size||mm(i).some(n=>selMem.has(String(n))))&&(!selEra.size||selEra.has(i.era))&&(!selRound.size||selRound.has(i.round))&&(!selType.size||((i.types||[]).length?i.types.some(t=>selType.has(t)):selType.has('__none')))&&(!selImage.size||selImage.has(i.image||'real image'))&&(!selList.size||[...selList].some(id=>listSets[id]&&listSets[id].has(i.id)))&&(!shared||shared.ids.has(i.id))&&(!unsortedOnly||isUnsorted(i))
+    &&(!toks.length||(h=>toks.every(t=>okTok(i,t,h)))(norm([i.shop,memTxt(i),mm(i).map(n=>'id'+n).join(' '),mm(i).includes(23)?NAME23:'',i.era,i.round,(i.types||[]).join(' '),i.desc,i.image||'real image',i.date].filter(Boolean).join(' ')))));
   const mn=i=>mm(i)[0]||999,mx=i=>mm(i).length?mm(i)[mm(i).length-1]:-1;
   list.sort((a,b)=>{
     const da=a.date||'',db=b.date||'',ka=rank(a),kb=rank(b),sa=a.set||9999,sb=b.set||9999;
@@ -968,7 +1005,7 @@ async function verify(t){
 }
 function setAdmin(v){admin=v;if(!v){unsortedOnly=false;picked.clear()}document.body.classList.toggle('admin',v);$('sign').textContent=v?'admin sign out':'admin sign in';load()}
 $('sign').onclick=()=>{
-  $('aboutdlg').close();
+  $('setdlg').close();
   if(admin){token='';try{localStorage.removeItem('pob-gh')}catch(e){}setAdmin(false);return}
   $('sgerr').textContent='';$('signdlg').showModal();
 };
@@ -980,8 +1017,9 @@ $('sgok').onclick=async()=>{
     $('signdlg').close();$('sgtk').value='';setAdmin(true);
   }catch(e){$('sgerr').textContent='Incorrect information.'}
 };
-$('about').onclick=()=>{$('abedit').hidden=true;$('ablines').hidden=false;$('ablnks').hidden=false;$('aboutdlg').showModal()};
-$('abclose').onclick=()=>$('aboutdlg').close();
+function openSet(){$('abedit').hidden=true;$('ablines').hidden=false;$('ablnks').hidden=false;$('lserr').textContent='';renderLs();syncVm();$('setdlg').showModal()}
+$('setbtn').onclick=openSet;
+$('abclose').onclick=$('setx').onclick=()=>$('setdlg').close();
 $('notes').onclick=()=>{$('ntedit').hidden=true;$('ntlines').hidden=false;$('notesdlg').showModal()};
 $('notesclose').onclick=()=>$('notesdlg').close();
 
@@ -1085,7 +1123,6 @@ function tileHtml(l,fns){
 function renderLs(){
   const on=!!sess;
   $('lsauth').hidden=on;$('lsmain').hidden=!on;
-  $('sibtn').textContent=on?uName():'Sign in';
   if(!on)return;
   $('lshi').textContent=uName();
   $('lsinfo').textContent=myLists.length+(myLists.length===1?' available list':' available lists');
@@ -1102,7 +1139,7 @@ async function createList(name){
 }
 function openSi(){
   if(!sbOn()){$('soondlg').showModal();return}
-  $('lserr').textContent='';renderLs();$('sidlg').showModal();
+  openSet();
 }
 function openLs(){
   if(!sbOn()){$('soondlg').showModal();return}
@@ -1112,8 +1149,6 @@ function openLs(){
 let toastT;
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},2800)}
 $('lsbtn').onclick=openLs;
-$('sibtn').onclick=openSi;
-$('siclose').onclick=()=>$('sidlg').close();
 $('lsclose').onclick=()=>$('lsdlg').close();
 $('lslogin').onclick=()=>lsAuth('in');
 $('lssignup').onclick=()=>lsAuth('up');
@@ -1278,16 +1313,20 @@ document.querySelectorAll('dialog').forEach(d=>{
 });
 /* progress by members / by era: pie charts of the pola that are on the website (preview pola are not counted) */
 const MEM_COLORS=[];   /* put 24 colours here in the order id1 ... id24, e.g. '#e6194b'. While it is empty the colours are automatic */
-const memColor=n=>MEM_COLORS[n-1]||`hsl(${Math.round((n-1)*360/NMEM)} 70% 55%)`;
+let customCol={};try{customCol=JSON.parse(localStorage.getItem('pob-memcol')||'{}')||{}}catch(e){}   /* colours picked by the visitor, kept on this device */
+const saveCol=()=>{try{localStorage.setItem('pob-memcol',JSON.stringify(customCol))}catch(e){}};
+const defCol=n=>MEM_COLORS[n-1]||`hsl(${Math.round((n-1)*360/NMEM)} 70% 55%)`;
+const memColor=n=>/^#[0-9a-f]{6}$/i.test(customCol[n]||'')?customCol[n]:defCol(n);
+const toHex=c=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;return x.fillStyle};
 function pieSvg(sl){
   const tot=sl.reduce((a,x)=>a+x.value,0);
   if(!tot)return '<div class="cnt" style="text-align:center;padding:30px 0">nothing uploaded yet</div>';
   const C=100,R=92,pt=a=>[C+R*Math.cos(a),C+R*Math.sin(a)];let a0=-Math.PI/2;
   const parts=sl.filter(x=>x.value>0).map(x=>{
     const f=x.value/tot,tip=esc(`${x.label} · ${x.value} pola · ${(f*100).toFixed(1)}%`);
-    if(f>=0.9999)return `<circle cx="${C}" cy="${C}" r="${R}" fill="${x.color}" data-tip="${tip}"/>`;
+    if(f>=0.9999)return `<circle cx="${C}" cy="${C}" r="${R}" fill="${x.color}" data-tip="${tip}"${x.m?` data-m="${x.m}"`:''}/>`;
     const a1=a0+f*2*Math.PI,[x0,y0]=pt(a0),[x1,y1]=pt(a1);a0=a1;
-    return `<path d="M${C} ${C}L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${f>0.5?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${x.color}" data-tip="${tip}"/>`;
+    return `<path d="M${C} ${C}L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${f>0.5?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${x.color}" data-tip="${tip}"${x.m?` data-m="${x.m}"`:''}/>`;
   }).join('');
   return `<svg viewBox="0 0 200 200" class="pie">${parts}</svg>`;
 }
@@ -1295,15 +1334,15 @@ function renderPies(){
   const real=items.filter(i=>i.image!=='preview');
   const mem={},era={};
   real.forEach(i=>{(i.mems||[]).forEach(n=>mem[n]=(mem[n]||0)+1);const k=i.era||'';era[k]=(era[k]||0)+1});
-  const ms=Array.from({length:NMEM},(_,k)=>k+1).filter(n=>mem[n]).map(n=>({label:'id'+n+(memN(n)?' '+memN(n):''),value:mem[n],color:memColor(n)}));
+  const ms=Array.from({length:NMEM},(_,k)=>k+1).filter(n=>mem[n]).map(n=>({label:'id'+n+(memN(n)?' '+memN(n):''),value:mem[n],color:memColor(n),m:n}));
   const es=[...ERAS,''].filter(k=>era[k]).map(k=>({label:k||'no era',value:era[k],color:k?(ERA_COLORS[k]||'#888888'):'#9aa0a6'}));
-  const box=(title,sl)=>`<div class="prc"><div class="prname">${title}</div><div class="piewrap">${pieSvg(sl)}</div><div class="pietip">hover (or tap) a slice</div><div class="prtot">total: ${real.length}</div></div>`;
-  $('prpies').innerHTML=box('progress by members',ms)+box('progress by era',es);
+  const box=(title,sl,ex='')=>`<div class="prc">${ex}<div class="prname">${title}</div><div class="piewrap">${pieSvg(sl)}</div><div class="pietip">hover (or tap) a slice</div><div class="prtot">total: ${real.length}</div></div>`;
+  $('prpies').innerHTML=box('progress by members',ms,'<button class="pri sm coledit" data-coledit>edit</button>')+box('progress by era',es);
 }
 const pieTip=e=>{
   const sl=e.target.closest('[data-tip]');if(!sl)return;
   const b=sl.closest('.prc');b.querySelectorAll('[data-tip].on').forEach(x=>x.classList.remove('on'));
-  sl.classList.add('on');b.querySelector('.pietip').textContent=sl.dataset.tip;
+  sl.classList.add('on');b.querySelector('.pietip').innerHTML=esc(sl.dataset.tip)+(sl.dataset.m?` <button class="pri sm" data-pc="${sl.dataset.m}">edit</button>`:'');
 };
 $('prpies').addEventListener('mouseover',pieTip);$('prpies').addEventListener('click',pieTip);
 let prView=1;
@@ -1429,6 +1468,28 @@ async function load(){
   if($('evdlg').open)renderEv();
   if($('prdlg').open&&prView===1)renderPies();
 }
+/* edit the colour of a member (button next to the tip, or "edit" on the card) */
+function renderCol(hl){
+  $('collist').innerHTML=Array.from({length:NMEM},(_,k)=>k+1).map(n=>`<div class="colrow${n===hl?' hl':''}"><input type="color" data-cn="${n}" value="${toHex(memColor(n))}"><span style="flex:1">id${n}${memN(n)?' '+esc(memN(n)):''}</span><button class="sm" data-cr="${n}">reset</button></div>`).join('');
+}
+function openCol(hl){renderCol(hl);$('coldlg').showModal();const r=$('collist').querySelector('.hl');if(r)r.scrollIntoView({block:'center'})}
+$('collist').addEventListener('input',e=>{const c=e.target.closest('[data-cn]');if(!c)return;customCol[c.dataset.cn]=c.value;saveCol();renderPies()});
+$('collist').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;delete customCol[b.dataset.cr];saveCol();renderCol();renderPies()});
+$('colreset').onclick=()=>{if(confirm('Reset all member colours?')){customCol={};saveCol();renderCol();renderPies()}};
+$('coldone').onclick=$('colx').onclick=()=>$('coldlg').close();
+$('prpies').addEventListener('click',e=>{const b=e.target.closest('[data-pc],[data-coledit]');if(b)openCol(b.dataset.pc?+b.dataset.pc:0)});
+/* viewing mode: 23 or 24 members */
+function syncVm(){document.querySelectorAll('[data-vm]').forEach(b=>{const on=+b.dataset.vm===viewMode;b.classList.toggle('on',on);b.querySelector('.using').hidden=!on})}
+function setVm(v){
+  viewMode=v;try{localStorage.setItem('pob-view',String(v))}catch(e){}
+  syncVm();
+  MSF['ms-mem'](Array.from({length:NMEM},(_,i)=>({v:String(i+1),t:'id'+(i+1)+(memN(i+1)?' '+memN(i+1):'')})));
+  go();
+  if($('evdlg').open)renderEv();
+  if($('prdlg').open&&prView===1)renderPies();
+}
+document.querySelectorAll('[data-vm]').forEach(b=>{b.onclick=()=>setVm(+b.dataset.vm);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setVm(+b.dataset.vm)}}});
+syncVm();
 load();
 if(token&&CFG.owner)verify(token).then(()=>setAdmin(true)).catch(()=>{});
 </script></body></html>
