@@ -217,7 +217,13 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 .uimid .mg{max-height:100px}
 #prdlg{width:min(780px,94vw);height:82vh;padding:16px;border-radius:20px}
 #prdlg[open]{display:flex;flex-direction:column}
-#prlist{flex:1;overflow:auto;padding:12px 6px 20px;display:flex;flex-direction:column;gap:22px}
+#prlist,#prpies{flex:1;overflow:auto;padding:12px 6px 20px;display:flex;flex-direction:column;gap:22px}
+#prlist[hidden],#prpies[hidden]{display:none}
+.piewrap{display:flex;justify-content:center}
+.pie{width:min(270px,72vw);height:auto}
+.pie [data-tip]{stroke:var(--card);stroke-width:1.5;cursor:pointer;transition:filter .15s}
+.pie [data-tip]:hover,.pie [data-tip].on{filter:brightness(1.2)}
+.pietip{text-align:center;min-height:24px;font-weight:700;margin-top:8px;padding:0 6px}
 .prc{position:relative;border:3px solid var(--cb);border-radius:14px;padding:16px 18px 14px;background:var(--card)}
 .prname{font-size:22px;font-weight:700;text-align:center;margin:2px 28px 12px}
 .prbar{display:flex;height:34px;border:2px solid var(--cb);border-radius:8px;overflow:hidden;background:var(--ac2)}
@@ -309,9 +315,10 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 <button id="totop" hidden title="Back to top">↑</button>
 
 <dialog id="prdlg">
-  <div class="evhead"><div><h3 style="margin:0">Progress check</h3><div class="cnt" style="margin-top:4px">check the web updating with new rounds</div></div>
-    <div style="display:flex;gap:8px"><button class="pri sm adm" id="praddbtn">＋ Add era</button><button class="sm" id="prclose">✕</button></div></div>
-  <div id="prlist"></div>
+  <div class="evhead"><div><h3 id="prtitle" style="margin:0">Progress</h3><div class="cnt" id="prsub" style="margin-top:4px"></div></div>
+    <div style="display:flex;gap:8px"><button class="pri sm" id="prchk">update check</button><button class="pri sm adm" id="praddbtn" hidden>＋ Add era</button><button class="pri sm" id="prback" hidden>Progress</button><button class="sm" id="prclose">✕</button></div></div>
+  <div id="prpies"></div>
+  <div id="prlist" hidden></div>
 </dialog>
 
 <dialog id="predlg">
@@ -1269,6 +1276,45 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('mousedown',e=>{down=e.target===d&&outside(e)});     /* press AND release outside, so selecting text never closes it */
   d.addEventListener('click',e=>{if(down&&e.target===d&&outside(e))d.close();down=false});
 });
+/* progress by members / by era: pie charts of the pola that are on the website (preview pola are not counted) */
+const MEM_COLORS=[];   /* put 24 colours here in the order id1 ... id24, e.g. '#e6194b'. While it is empty the colours are automatic */
+const memColor=n=>MEM_COLORS[n-1]||`hsl(${Math.round((n-1)*360/NMEM)} 70% 55%)`;
+function pieSvg(sl){
+  const tot=sl.reduce((a,x)=>a+x.value,0);
+  if(!tot)return '<div class="cnt" style="text-align:center;padding:30px 0">nothing uploaded yet</div>';
+  const C=100,R=92,pt=a=>[C+R*Math.cos(a),C+R*Math.sin(a)];let a0=-Math.PI/2;
+  const parts=sl.filter(x=>x.value>0).map(x=>{
+    const f=x.value/tot,tip=esc(`${x.label} · ${x.value} pola · ${(f*100).toFixed(1)}%`);
+    if(f>=0.9999)return `<circle cx="${C}" cy="${C}" r="${R}" fill="${x.color}" data-tip="${tip}"/>`;
+    const a1=a0+f*2*Math.PI,[x0,y0]=pt(a0),[x1,y1]=pt(a1);a0=a1;
+    return `<path d="M${C} ${C}L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${f>0.5?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${x.color}" data-tip="${tip}"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 200 200" class="pie">${parts}</svg>`;
+}
+function renderPies(){
+  const real=items.filter(i=>i.image!=='preview');
+  const mem={},era={};
+  real.forEach(i=>{(i.mems||[]).forEach(n=>mem[n]=(mem[n]||0)+1);const k=i.era||'';era[k]=(era[k]||0)+1});
+  const ms=Array.from({length:NMEM},(_,k)=>k+1).filter(n=>mem[n]).map(n=>({label:'id'+n+(memN(n)?' '+memN(n):''),value:mem[n],color:memColor(n)}));
+  const es=[...ERAS,''].filter(k=>era[k]).map(k=>({label:k||'no era',value:era[k],color:k?(ERA_COLORS[k]||'#888888'):'#9aa0a6'}));
+  const box=(title,sl)=>`<div class="prc"><div class="prname">${title}</div><div class="piewrap">${pieSvg(sl)}</div><div class="pietip">hover (or tap) a slice</div><div class="prtot">total: ${real.length}</div></div>`;
+  $('prpies').innerHTML=box('progress by members',ms)+box('progress by era',es);
+}
+const pieTip=e=>{
+  const sl=e.target.closest('[data-tip]');if(!sl)return;
+  const b=sl.closest('.prc');b.querySelectorAll('[data-tip].on').forEach(x=>x.classList.remove('on'));
+  sl.classList.add('on');b.querySelector('.pietip').textContent=sl.dataset.tip;
+};
+$('prpies').addEventListener('mouseover',pieTip);$('prpies').addEventListener('click',pieTip);
+let prView=1;
+function setPrView(v){      /* 1 = progress (pie charts), 2 = progress check (the era cards) */
+  prView=v;
+  $('prpies').hidden=v!==1;$('prlist').hidden=v!==2;
+  $('prtitle').textContent=v===1?'Progress':'Progress check';
+  $('prsub').textContent=v===1?'pola uploaded on the website, by member and by era':'check the web updating with new rounds';
+  $('prchk').hidden=v!==1;$('prback').hidden=v!==2;$('praddbtn').hidden=v!==2;
+  if(v===1)renderPies();else renderPr();
+}
 /* progress: how many pola of every era are already on the website. The numbers are typed by the admin (data/progress.json) */
 const PR_DEFAULT=ERAS.map(n=>({id:n,name:n,color:ERA_COLORS[n]||'#2076f2',added:0,missing:0,unreleased:0}));
 let progress=PR_DEFAULT,prEdit=null;
@@ -1296,7 +1342,9 @@ async function savePr(next){
   finally{$('prsave').disabled=false}
 }
 ['pradded','prmiss','prunrel'].forEach(id=>$(id).addEventListener('input',prTotal));
-$('prbtn').onclick=()=>{renderPr();$('prdlg').showModal()};
+$('prbtn').onclick=()=>{setPrView(1);$('prdlg').showModal()};
+$('prchk').onclick=()=>setPrView(2);
+$('prback').onclick=()=>setPrView(1);
 $('prclose').onclick=()=>$('prdlg').close();
 $('praddbtn').onclick=()=>{if(admin)openPrEdit(null)};
 $('prlist').onclick=e=>{const b=e.target.closest('[data-pe]');if(b&&admin)openPrEdit(b.dataset.pe)};
@@ -1379,6 +1427,7 @@ async function load(){
   if(!urlReady){applyUrl();urlReady=true}
   render();
   if($('evdlg').open)renderEv();
+  if($('prdlg').open&&prView===1)renderPies();
 }
 load();
 if(token&&CFG.owner)verify(token).then(()=>setAdmin(true)).catch(()=>{});
