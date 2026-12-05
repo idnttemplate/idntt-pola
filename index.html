@@ -528,8 +528,9 @@ const fmt=d=>d?new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',mo
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(s,n)=>{const x=new Date(s+'T00:00');x.setDate(x.getDate()+n);return ds(x)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const thumbOf=i=>i.ph?phUrl(i.ph):`${admin?RAW:''}th/${i.id}.jpg${vq(i)}`;
-const fullOf=i=>i.ph?phUrl(i.ph):`${admin?RAW:''}img/${i.id}.jpg${vq(i)}`;
+const localPic={};   /* pictures uploaded in this session are shown straight from the file: right after a commit raw.githubusercontent / Pages can still serve the OLD file (and cache it under the new ?v= link) */
+const thumbOf=i=>localPic[i.id]?localPic[i.id].th:i.ph?phUrl(i.ph):`${admin?RAW:''}th/${i.id}.jpg${vq(i)}`;
+const fullOf=i=>localPic[i.id]?localPic[i.id].full:i.ph?phUrl(i.ph):`${admin?RAW:''}img/${i.id}.jpg${vq(i)}`;
 const delPaths=ids=>ids.flatMap(id=>{const it=items.find(x=>x.id===id);return it&&it.ph?[]:[`img/${id}.jpg`,`th/${id}.jpg`]});   /* preview pola have no picture files to delete */
 const NAME23='gyeongryul';
 let viewMode=23;try{if(localStorage.getItem('pob-view')==='24')viewMode=24}catch(e){}   /* 23 = id23 solo pola hidden, 24 = everything shown */
@@ -880,11 +881,12 @@ $('bkdel').onclick=async()=>{
 /* update image: replace the picture of the selected pola (admin) */
 function selectedPola(){return [...lastList.filter(i=>picked.has(i.id)),...items.filter(i=>picked.has(i.id)&&!lastList.includes(i))]}
 async function doImgUpdate(pairs){
-  const add=[],upd={},v=Date.now();let n=0;
+  const add=[],upd={},pics={},v=Date.now();let n=0;
   for(const p of pairs){
     $('uiprog').textContent=`Preparing ${++n}/${pairs.length}…`;
     const [full,th]=await Promise.all([shrink(p.file,1400,.85),shrink(p.file,360,.8)]);
     add.push({path:`img/${p.old}.jpg`,blob:full},{path:`th/${p.old}.jpg`,blob:th});
+    pics[p.old]={full,th};
     upd[p.old]={mems:p.mems,v};
   }
   /* only the picture (and for 2+ images the member) changes; a preview becomes a real image */
@@ -892,6 +894,7 @@ async function doImgUpdate(pairs){
     const u=upd[i.id];if(!u)return i;
     return {...i,...(u.mems?{mems:u.mems}:{}),v:u.v,image:i.image==='preview'?'real image':i.image,ph:undefined};   /* the new picture replaces a colour preview */
   }))});
+  for(const id in pics){const o=localPic[id];if(o){URL.revokeObjectURL(o.th);URL.revokeObjectURL(o.full)}localPic[id]={th:URL.createObjectURL(pics[id].th),full:URL.createObjectURL(pics[id].full)}}
 }
 let uiState=null;
 function startImgUpdate(files){
