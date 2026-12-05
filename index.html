@@ -256,7 +256,7 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 .ch select{padding:5px 8px;font-size:13px}
 .signd a{color:#fff;font-weight:700}
 @media (max-width:700px){#cal{position:fixed;left:50%;right:auto;top:18%;transform:translateX(-50%)}}
-#setdlg{width:min(560px,94vw);max-height:90vh;overflow:auto;padding:16px}
+#setdlg{width:min(780px,94vw);max-height:90vh;overflow:auto;padding:16px}
 .sethd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .sethd h3{margin:0;font-size:22px}.sethd .r{display:flex;gap:8px;align-items:center}
 .setbox{border:3px solid var(--cb);border-radius:16px;padding:14px 16px;margin-bottom:14px;background:var(--card)}
@@ -450,9 +450,9 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 
 <dialog id="coldlg">
   <div class="sethd"><h3 style="font-size:20px">member colours</h3><button class="sm" id="colx">✕</button></div>
-  <p class="cnt">pick a colour for every member. It is saved on this device only.</p>
+  <p class="cnt">pick a colour for every member. Press Save to show these colours to everyone.</p>
   <div id="collist"></div>
-  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px"><button id="colreset">Reset all</button><button class="pri" id="coldone">Done</button></div>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px"><button id="colreset">Reset all</button><button class="pri" id="coldone">Save</button></div>
 </dialog>
 
 <dialog id="uidlg">
@@ -1313,8 +1313,8 @@ document.querySelectorAll('dialog').forEach(d=>{
 });
 /* progress by members / by era: pie charts of the pola that are on the website (preview pola are not counted) */
 const MEM_COLORS=[];   /* put 24 colours here in the order id1 ... id24, e.g. '#e6194b'. While it is empty the colours are automatic */
-let customCol={};try{customCol=JSON.parse(localStorage.getItem('pob-memcol')||'{}')||{}}catch(e){}   /* colours picked by the visitor, kept on this device */
-const saveCol=()=>{try{localStorage.setItem('pob-memcol',JSON.stringify(customCol))}catch(e){}};
+let customCol={},savedCol={};   /* member colours set by the admin (saved in data/progress.json); customCol = being edited, savedCol = saved */
+const fixCol=c=>{const o={};if(c&&typeof c==='object')for(const k in c)if(+k>=1&&+k<=NMEM&&/^#[0-9a-f]{6}$/i.test(c[k]))o[k]=c[k];return o};
 const defCol=n=>MEM_COLORS[n-1]||`hsl(${Math.round((n-1)*360/NMEM)} 70% 55%)`;
 const memColor=n=>/^#[0-9a-f]{6}$/i.test(customCol[n]||'')?customCol[n]:defCol(n);
 const toHex=c=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;return x.fillStyle};
@@ -1337,12 +1337,12 @@ function renderPies(){
   const ms=Array.from({length:NMEM},(_,k)=>k+1).filter(n=>mem[n]).map(n=>({label:'id'+n+(memN(n)?' '+memN(n):''),value:mem[n],color:memColor(n),m:n}));
   const es=[...ERAS,''].filter(k=>era[k]).map(k=>({label:k||'no era',value:era[k],color:k?(ERA_COLORS[k]||'#888888'):'#9aa0a6'}));
   const box=(title,sl,ex='')=>`<div class="prc">${ex}<div class="prname">${title}</div><div class="piewrap">${pieSvg(sl)}</div><div class="pietip">hover (or tap) a slice</div><div class="prtot">total: ${real.length}</div></div>`;
-  $('prpies').innerHTML=box('progress by members',ms,'<button class="pri sm coledit" data-coledit>edit</button>')+box('progress by era',es);
+  $('prpies').innerHTML=box('progress by members',ms,'<button class="pri sm adm coledit" data-coledit>edit</button>')+box('progress by era',es);
 }
 const pieTip=e=>{
   const sl=e.target.closest('[data-tip]');if(!sl)return;
   const b=sl.closest('.prc');b.querySelectorAll('[data-tip].on').forEach(x=>x.classList.remove('on'));
-  sl.classList.add('on');b.querySelector('.pietip').innerHTML=esc(sl.dataset.tip)+(sl.dataset.m?` <button class="pri sm" data-pc="${sl.dataset.m}">edit</button>`:'');
+  sl.classList.add('on');b.querySelector('.pietip').innerHTML=esc(sl.dataset.tip)+(sl.dataset.m?` <button class="pri sm adm" data-pc="${sl.dataset.m}">edit</button>`:'');
 };
 $('prpies').addEventListener('mouseover',pieTip);$('prpies').addEventListener('click',pieTip);
 let prView=1;
@@ -1376,7 +1376,7 @@ function openPrEdit(id){
 }
 async function savePr(next){
   $('prsave').disabled=true;
-  try{await commit('Edit progress',{pr:{eras:next}});progress=next;renderPr();$('predlg').close();alert(DONE)}
+  try{await commit('Edit progress',{pr:{eras:next,colors:savedCol}});progress=next;renderPr();$('predlg').close();alert(DONE)}
   catch(e){alert('Failed: '+e.message)}
   finally{$('prsave').disabled=false}
 }
@@ -1460,7 +1460,7 @@ async function load(){
     let n;
     if(admin)n=await rawGet('progress.json');
     else{const r=await fetch('data/progress.json?'+Date.now(),{cache:'no-store'});n=r.ok?await r.json():null}
-    progress=n&&Array.isArray(n.eras)?n.eras.map(fixPr):PR_DEFAULT;
+    progress=n&&Array.isArray(n.eras)?n.eras.map(fixPr):PR_DEFAULT;customCol=fixCol(n&&n.colors);savedCol={...customCol};
   }catch(e){progress=PR_DEFAULT}
   renderNotes();renderAbout();renderPr();
   if(!urlReady){applyUrl();urlReady=true}
@@ -1472,11 +1472,19 @@ async function load(){
 function renderCol(hl){
   $('collist').innerHTML=Array.from({length:NMEM},(_,k)=>k+1).map(n=>`<div class="colrow${n===hl?' hl':''}"><input type="color" data-cn="${n}" value="${toHex(memColor(n))}"><span style="flex:1">id${n}${memN(n)?' '+esc(memN(n)):''}</span><button class="sm" data-cr="${n}">reset</button></div>`).join('');
 }
-function openCol(hl){renderCol(hl);$('coldlg').showModal();const r=$('collist').querySelector('.hl');if(r)r.scrollIntoView({block:'center'})}
-$('collist').addEventListener('input',e=>{const c=e.target.closest('[data-cn]');if(!c)return;customCol[c.dataset.cn]=c.value;saveCol();renderPies()});
-$('collist').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;delete customCol[b.dataset.cr];saveCol();renderCol();renderPies()});
-$('colreset').onclick=()=>{if(confirm('Reset all member colours?')){customCol={};saveCol();renderCol();renderPies()}};
-$('coldone').onclick=$('colx').onclick=()=>$('coldlg').close();
+function openCol(hl){if(!admin)return;renderCol(hl);$('coldlg').showModal();const r=$('collist').querySelector('.hl');if(r)r.scrollIntoView({block:'center'})}
+$('collist').addEventListener('input',e=>{const c=e.target.closest('[data-cn]');if(!c)return;customCol[c.dataset.cn]=c.value;renderPies()});
+$('collist').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;delete customCol[b.dataset.cr];renderCol();renderPies()});
+$('colreset').onclick=()=>{if(confirm('Reset all member colours?')){customCol={};renderCol();renderPies()}};
+$('colx').onclick=()=>$('coldlg').close();
+$('coldlg').addEventListener('close',()=>{customCol={...savedCol};renderPies()});   /* closing without Save drops the changes */
+$('coldone').onclick=async()=>{
+  if(!admin)return;
+  const next={...customCol};$('coldone').disabled=true;
+  try{await commit('Edit member colours',{pr:{eras:progress,colors:next}});savedCol=next;$('coldlg').close();alert(DONE)}
+  catch(e){alert('Failed: '+e.message)}
+  finally{$('coldone').disabled=false}
+};
 $('prpies').addEventListener('click',e=>{const b=e.target.closest('[data-pc],[data-coledit]');if(b)openCol(b.dataset.pc?+b.dataset.pc:0)});
 /* viewing mode: 23 or 24 members */
 function syncVm(){document.querySelectorAll('[data-vm]').forEach(b=>{const on=+b.dataset.vm===viewMode;b.classList.toggle('on',on);b.querySelector('.using').hidden=!on})}
