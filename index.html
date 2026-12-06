@@ -1333,8 +1333,9 @@ function pieSvg(sl){
   }).join('');
   return `<svg viewBox="0 0 200 200" class="pie">${parts}</svg>`;
 }
+const COUNT_PREVIEW=true;   /* true: the pies count every pola on the website (same number as "N pola found!"), false: only pola with a real image */
 function renderPies(){
-  const real=items.filter(i=>i.image!=='preview');
+  const real=COUNT_PREVIEW?items:items.filter(i=>i.image!=='preview');
   const mem={},era={};
   real.forEach(i=>{(i.mems||[]).forEach(n=>mem[n]=(mem[n]||0)+1);const k=i.era||'';era[k]=(era[k]||0)+1});
   const ms=Array.from({length:NMEM},(_,k)=>k+1).filter(n=>mem[n]).map(n=>({label:'id'+n+(memN(n)?' '+memN(n):''),value:mem[n],color:memColor(n),m:n}));
