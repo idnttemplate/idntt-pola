@@ -275,6 +275,15 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
 .colrow.hl{background:var(--ac2)}
 .colrow input[type=color]{width:46px;height:32px;padding:2px;flex:none}
 .pietip button{margin-left:6px}
+.vmh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.vmh h4{margin:0}
+.vmc{border:3px solid var(--cb);border-radius:16px;padding:12px 16px;margin-top:12px}
+.vmt{display:flex;justify-content:space-between;align-items:center;gap:10px}.vmt b{font-size:20px}
+.vmf{font-size:12.5px;font-weight:500;color:var(--mut);margin:2px 0 4px}
+.vmdef{font-size:12px;color:var(--mut);margin-top:6px}
+.vmd{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45;font-weight:500}
+.tg{position:relative;width:62px;height:28px;border-radius:14px;border:0;padding:0 9px;background:var(--bd);color:#fff;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:flex-end;flex:none;cursor:pointer}
+.tg i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:var(--ac);justify-content:flex-start}.tg.on i{left:37px}
 </style></head><body>
 
 <header>
@@ -383,13 +392,9 @@ body:not(.user) .usr,body:not(.user) .card .lb{display:none!important}
     </div>
   </div>
   <div class="setbox">
-    <h4>viewing mode</h4>
-    <div class="vms">
-      <div class="vm" data-vm="23" role="button" tabindex="0"><span class="using" hidden>using</span><b>23 members</b>
-        <ul><li>id23 polas won't appear in normal screen.</li><li>id23 will only be shown if you search his id/name or in a unit polas or using id23 filter.</li><li>id23 slot will be shown as id23.</li></ul></div>
-      <div class="vm" data-vm="24" role="button" tabindex="0"><span class="using" hidden>using</span><b>24 members</b>
-        <ul><li>id23 polas will appear in normal screen.</li><li>all filters are available.</li><li>id23 slot will be shown as id23 gyeongryul.</li></ul></div>
-    </div>
+    <div class="vmh"><h4>viewing mode</h4><span class="cnt">choose the mode you want to use!</span></div>
+    <div class="vmc"><div class="vmt"><b>id23 mode</b><button class="tg" id="tg-id23" role="switch"><span></span><i></i></button></div>
+      <div class="vmf">in this mode:</div><ul class="vmd" id="d-id23"></ul><div class="vmdef" id="def-id23" hidden>* this is the default setting.</div></div>
   </div>
   <div class="setbox signd abbox">
     <h4 id="abtitle">About</h4>
@@ -506,7 +511,7 @@ const SHOPS=[];   /* optional seed shops (shops used in images are added automat
 const NAMES=['dohun','heeju','sunjae','taein','jaeyoung','juho','jiwoon','hwanhee','cheongmyeong','towa','kyuhyuk','nuri','seongjun','yejoon','gyeongbeen','eunsoo','giwoong','jooheon','gyungho','eunchan','eunsung','dohyung','','jihoo'];   /* index 0 = id1 */
 const ERAS=['uneverm8t','yesw8are','itsnot5ver','find id'];
 const ERA_COLORS={uneverm8t:'#ff6700',yesw8are:'#1ab017',itsnot5ver:'#2076f2','find id':'#B6E9FF'};   /* colour of the era line on every card */
-const ROUNDS=['Album Inclusion','Broadcast','Cafe','Concert/Fan-con/Fan-meeting','Luckydraw','POB','Showcase',...Array.from({length:19},(_,i)=>(i+1)+'.0'),'etc.'];   /* letters A-Z first, numbers after, etc. last */
+const ROUNDS=['Album Inclusion','Broadcast','Cafe','Concert/Fan-con/Fan-meeting','Luckydraw','POB','Showcase',...Array.from({length:24},(_,i)=>(i+1)+'.0'),'etc.'];   /* letters A-Z first, numbers after, etc. last */
 const TYPES=['album','pob','showcase','broadcast','f2f','3/4 cuts f2f','group vce','1:1 vce','cafe','event winner','luckydraw','magazine','meet&greet','offline events','photobooth','collaboration'];   /* items without a type count as "unsorted" */
 const HIDE_TYPES=['album','pob','showcase','broadcast','luckydraw','cafe','offline events','photobooth'];   /* these types are not repeated in the card title */
 const NMEM=24,PAGE=120,MIN={y:2025,m:7};
@@ -535,6 +540,7 @@ const delPaths=ids=>ids.flatMap(id=>{const it=items.find(x=>x.id===id);return it
 const NAME23='gyeongryul';
 let viewMode=23;try{if(localStorage.getItem('pob-view')==='24')viewMode=24}catch(e){}   /* 23 = id23 solo pola hidden, 24 = everything shown */
 const memN=n=>n===23?(viewMode===24?NAME23:''):(n&&NAMES[n-1]?NAMES[n-1]:'');
+const memOpts=()=>Array.from({length:NMEM},(_,i)=>({v:String(i+1),t:'id'+(i+1)+(memN(i+1)?' '+memN(i+1):'')}));
 /* preview pola: no picture is uploaded for them, they use the shared colour file preview/idN_preview.png (png, jpg, jpeg or webp) */
 const PH_EXT=['png','jpg','jpeg','webp'];
 const phUrl=(ph,k=0)=>(admin?RAW:'')+`preview/${ph}_preview.${PH_EXT[k]}`;
@@ -598,7 +604,7 @@ function makeMS(id,label,init){
   MSS.push(clear);MSF[id](init);return set;
 }
 const selShop=makeMS('ms-shop','Shop',SHOPS.map(v=>({v,t:v})));
-const selMem=makeMS('ms-mem','Members',Array.from({length:NMEM},(_,i)=>({v:String(i+1),t:'id'+(i+1)+(memN(i+1)?' '+memN(i+1):'')})));
+const selMem=makeMS('ms-mem','Members',memOpts());
 const selEra=makeMS('ms-era','Era',ERAS.map(e=>({v:e,t:e})));
 const selRound=makeMS('ms-round','Round',ROUNDS.map(e=>({v:e,t:e})));
 const selType=makeMS('ms-type','Type',[...TYPES.map(e=>({v:e,t:e})),{v:'__none',t:'unsorted'}]);
@@ -1490,17 +1496,17 @@ $('coldone').onclick=async()=>{
   finally{$('coldone').disabled=false}
 };
 $('prpies').addEventListener('click',e=>{const b=e.target.closest('[data-pc],[data-coledit]');if(b)openCol(b.dataset.pc?+b.dataset.pc:0)});
-/* viewing mode: 23 or 24 members */
-function syncVm(){document.querySelectorAll('[data-vm]').forEach(b=>{const on=+b.dataset.vm===viewMode;b.classList.toggle('on',on);b.querySelector('.using').hidden=!on})}
-function setVm(v){
-  viewMode=v;try{localStorage.setItem('pob-view',String(v))}catch(e){}
-  syncVm();
-  MSF['ms-mem'](Array.from({length:NMEM},(_,i)=>({v:String(i+1),t:'id'+(i+1)+(memN(i+1)?' '+memN(i+1):'')})));
-  go();
+/* viewing mode: id23 mode (on = 24 members) */
+const DESC={id23:{
+  on:["id23 polas will appear in normal screen.","all filters are available.","id23 slot will be shown as id23 gyeongryul."],
+  off:["id23 polas won't appear in normal screen.","id23 will only be shown if you search his id/name or in a unit polas or using id23 filter.","id23 slot will be shown as id23."]}};
+function syncVm(){const on=viewMode===24,b=$('tg-id23');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.firstChild.textContent=on?'ON':'OFF';$('d-id23').innerHTML=DESC.id23[on?'on':'off'].map(t=>`<li>${t}</li>`).join('');$('def-id23').hidden=on}   /* default: id23 off */
+function applyVm(){
+  syncVm();MSF['ms-mem'](memOpts());go();
   if($('evdlg').open)renderEv();
   if($('prdlg').open&&prView===1)renderPies();
 }
-document.querySelectorAll('[data-vm]').forEach(b=>{b.onclick=()=>setVm(+b.dataset.vm);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setVm(+b.dataset.vm)}}});
+$('tg-id23').onclick=()=>{viewMode=viewMode===24?23:24;try{localStorage.setItem('pob-view',String(viewMode))}catch(e){}applyVm()};
 syncVm();
 load();
 if(token&&CFG.owner)verify(token).then(()=>setAdmin(true)).catch(()=>{});
